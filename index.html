@@ -4,9 +4,257 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ポモドーロ換算アプリ</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1e2430;
+      --sub: #5f6b7a;
+      --line: #d9e0ea;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #111827;
+        --text: #e5e7eb;
+        --sub: #9ca3af;
+        --line: #334155;
+        --accent: #60a5fa;
+        --accent-hover: #93c5fd;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, var(--bg), color-mix(in oklab, var(--bg) 88%, black 12%));
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: min(100%, 560px);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 28px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 3vw, 2rem);
+    }
+
+    p {
+      margin: 0;
+      color: var(--sub);
+      line-height: 1.6;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+      color: var(--sub);
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      font-size: 1rem;
+      background: transparent;
+      color: var(--text);
+    }
+
+    input:focus {
+      outline: 2px solid color-mix(in oklab, var(--accent) 55%, white 45%);
+      outline-offset: 2px;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .primary:hover { background: var(--accent-hover); }
+
+    .secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .result {
+      margin-top: 22px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      background: color-mix(in oklab, var(--card) 90%, var(--accent) 10%);
+    }
+
+    .result h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+    }
+
+    .big {
+      font-size: clamp(1.8rem, 5vw, 2.5rem);
+      font-weight: 800;
+      margin: 4px 0 8px;
+    }
+
+    .details {
+      color: var(--sub);
+      line-height: 1.7;
+      white-space: pre-line;
+    }
+
+    .error {
+      margin-top: 14px;
+      color: #dc2626;
+      font-weight: 700;
+      min-height: 1.4em;
+    }
+
+    .footer {
+      margin-top: 18px;
+      font-size: 0.9rem;
+      color: var(--sub);
+    }
+
+    @media (max-width: 560px) {
+      .grid { grid-template-columns: 1fr; }
+      .card { padding: 22px; }
+    }
+  </style>
 </head>
 <body>
-  <h1>ポモドーロ換算アプリ</h1>
-  <p>このファイルはGitHub Pages用のサンプルです。</p>
+  <main class="card">
+    <h1>ポモドーロ換算アプリ</h1>
+    <p>「何時間何分」を入力すると、25分を1ポモドーロとして換算します。</p>
+
+    <div class="grid">
+      <div>
+        <label for="hours">時間</label>
+        <input id="hours" type="number" min="0" inputmode="numeric" placeholder="例: 2" />
+      </div>
+      <div>
+        <label for="minutes">分</label>
+        <input id="minutes" type="number" min="0" inputmode="numeric" placeholder="例: 10" />
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button class="primary" id="calcBtn">計算する</button>
+      <button class="secondary" id="resetBtn" type="button">リセット</button>
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <section class="result" aria-live="polite">
+      <h2>計算結果</h2>
+      <div class="big" id="resultMain">0 ポモドーロ</div>
+      <div class="details" id="resultDetails">0分 ÷ 25分 = 0</div>
+    </section>
+
+    <div class="footer">1ポモドーロ = 25分で計算しています。</div>
+  </main>
+
+  <script>
+    const hoursInput = document.getElementById('hours');
+    const minutesInput = document.getElementById('minutes');
+    const calcBtn = document.getElementById('calcBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const errorEl = document.getElementById('error');
+    const resultMain = document.getElementById('resultMain');
+    const resultDetails = document.getElementById('resultDetails');
+
+    function formatPomodoro(value) {
+      return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.00$/, '');
+    }
+
+    function calculate() {
+      errorEl.textContent = '';
+
+      const hours = Number(hoursInput.value || 0);
+      const minutes = Number(minutesInput.value || 0);
+
+      if (hours < 0 || minutes < 0) {
+        errorEl.textContent = '0以上の数値を入力してください。';
+        return;
+      }
+
+      if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+        errorEl.textContent = '数値を入力してください。';
+        return;
+      }
+
+      const totalMinutes = hours * 60 + minutes;
+      const pomodoros = totalMinutes / 25;
+      const fullPomodoros = Math.floor(pomodoros);
+      const remainderMinutes = totalMinutes % 25;
+
+      resultMain.textContent = `${formatPomodoro(pomodoros)} ポモドーロ`;
+      resultDetails.textContent =
+        `${totalMinutes}分 ÷ 25分 = ${formatPomodoro(pomodoros)}\n` +
+        `内訳: 25分 × ${fullPomodoros}回` + (remainderMinutes ? ` + 余り ${remainderMinutes}分` : '');
+    }
+
+    function reset() {
+      hoursInput.value = '';
+      minutesInput.value = '';
+      errorEl.textContent = '';
+      resultMain.textContent = '0 ポモドーロ';
+      resultDetails.textContent = '0分 ÷ 25分 = 0';
+      hoursInput.focus();
+    }
+
+    calcBtn.addEventListener('click', calculate);
+    resetBtn.addEventListener('click', reset);
+
+    [hoursInput, minutesInput].forEach((input) => {
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') calculate();
+      });
+    });
+  </script>
 </body>
 </html>
